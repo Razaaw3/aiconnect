@@ -13,3 +13,21 @@ export function neverAnswered(error: unknown): boolean {
   return error instanceof TypeError || error instanceof SyntaxError
     || (error instanceof SdkHttpError && (error.status ?? 0) >= SERVER_ERROR);
 }
+
+// Whether the body of an error status is a JSON-RPC error. The client's isJSONRPCErrorResponse refuses the null id the
+// MCP SDK's server gives the errors it sends with a status.
+function isJsonRpcError(body: unknown): boolean {
+  try {
+    const answer = JSON.parse(String(body)) as { jsonrpc?: unknown; error?: unknown } | null;
+    return answer?.jsonrpc === '2.0' && typeof answer.error === 'object' && answer.error !== null;
+  } catch {
+    return false;
+  }
+}
+
+// Whether a `tools/call` lost its answer, so its tool may have acted. A server may refuse a call with a 5xx status of
+// its own and a JSON-RPC error in the body, as "Out of stock": that is its answer, and the model reads it. A task's
+// requests are asked again after any 5xx status, since they only read the task.
+export function answerLost(error: unknown): boolean {
+  return neverAnswered(error) && !(error instanceof SdkHttpError && isJsonRpcError(error.data.text));
+}

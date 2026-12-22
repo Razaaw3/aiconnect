@@ -35,7 +35,7 @@ import { TaskRecord } from './mcpTasks/taskRecord.ts';
 import { stoppedByVisitor, TASKS_EXTENSION } from './mcpTasks/taskShapes.ts';
 import type { CallOutcome, TaskState, ToolCallParams } from './mcpTasks/taskShapes.ts';
 import { toolResultContent, toolResultText } from './mcpToolResult.ts';
-import { neverAnswered } from './neverAnswered.ts';
+import { answerLost } from './neverAnswered.ts';
 import { INTERRUPTED, toolError } from './toolError.ts';
 import type {
   ToolAnnotations, ToolCallOptions, ToolDefinition, ToolListOptions, ToolResultPart, ToolResumeOptions, ToolSource,
@@ -117,7 +117,7 @@ async function unlessSilent<T>(call: Promise<T>, signal?: AbortSignal): Promise<
     return await call;
   } catch (error) {
     const timedOut = error instanceof SdkError && error.code === SdkErrorCode.RequestTimeout;
-    if (!signal?.aborted && (timedOut || neverAnswered(error))) {
+    if (!signal?.aborted && (timedOut || answerLost(error))) {
       return null;
     }
     throw error;

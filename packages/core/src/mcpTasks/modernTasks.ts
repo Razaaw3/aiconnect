@@ -16,7 +16,7 @@
 import { DEFAULT_REQUEST_TIMEOUT_MSEC } from '@modelcontextprotocol/client';
 import type { JSONRPCNotification } from '@modelcontextprotocol/client';
 import { eitherSignal } from '../eitherSignal.ts';
-import { neverAnswered } from '../neverAnswered.ts';
+import { answerLost } from '../neverAnswered.ts';
 import type { TaskChannel } from './taskChannel.ts';
 import { TaskLifetime, TaskSubscription } from './taskSubscription.ts';
 import { createdTask, isCallToolResult, stoppedByVisitor, taskEnd } from './taskShapes.ts';
@@ -115,7 +115,7 @@ async function sendCall(channel: TaskChannel, params: ToolCallParams,
   try {
     return await channel.request('tools/call', { ...params, _meta: meta }, { signal: stopped, onNotification: heard });
   } catch (error) {
-    if (!signal?.aborted && (silence.signal.aborted || neverAnswered(error))) {
+    if (!signal?.aborted && (silence.signal.aborted || answerLost(error))) {
       return null;
     }
     throw error;

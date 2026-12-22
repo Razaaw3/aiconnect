@@ -170,14 +170,24 @@ test('a gateway that times out once while an order runs leaves one order, not tw
   assert.equal(added.at(-1)?.content, 'Shall I check your order?');
 });
 
-test('a call the server refuses with an error of its own reads in the server\'s words', async (context) => {
-  const shop = shopServer({ revision: LEGACY, lose: (response, answer) => {
-    const { id } = JSON.parse(answer) as { id: number };
-    answerJson(response, JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32_602, message: 'Give a title' } }));
-  } });
-  const source = new McpToolSource(await listening(shop.http, context));
-  await assert.rejects(source.callTool('place_order', {}), /Give a title/);
-});
+// A JSON-RPC error is the server's answer, whatever its status. The MCP SDK's server gives the ones it sends with an
+// error status a null id.
+const REFUSALS = [{ status: 200 }, { status: 500 }, { status: 503, id: null }];
+
+for (const [name, server] of SERVERS) {
+  for (const { status, ...own } of REFUSALS) {
+    test(`an order ${name} refuses with a JSON-RPC error and status ${status} reads in its words`, async (context) => {
+      const shop = shopServer({ ...server, lose: (response, answer) => {
+        const { id } = JSON.parse(answer) as { id: number };
+        const error = { code: -32_603, message: 'Out of stock' };
+        answerJson(response, JSON.stringify({ jsonrpc: '2.0', id, ...own, error }), status);
+      } });
+      const source = new McpToolSource(await listening(shop.http, context));
+      await source.listTools();
+      await assert.rejects(source.callTool('place_order', {}), /Out of stock/);
+    });
+  }
+}
 
 test('a call the server refuses with a 4xx status stays a tool error', async (context) => {
   const shop = shopServer({ revision: LEGACY, lose: (response) => answerJson(response, 'Too many requests', 429) });
