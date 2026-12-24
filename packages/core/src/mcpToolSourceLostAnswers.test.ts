@@ -1,7 +1,7 @@
 // A `tools/call` that reached the site's server and whose answer never came back (mcpToolSource.ts): the connection cut
 // before the answer or inside it, and a gateway that answers a 5xx status in the server's place. The tool may have
-// acted, so the model reads the call as interrupted with an unknown outcome, as it reads a silent call, and not as a
-// failed tool it may call again. A call the server answered, with an error of its own or a refusal, and a call that
+// acted, so the model reads the call as interrupted with an unknown outcome, as it reads a silent call: a failed tool
+// is one it may call again. A call the server answered, with an error of its own or a refusal, and a call that
 // was never sent, since the handshake before it failed, stay tool errors. The shop's servers answer in JSON over real
 // HTTP, of each revision, with tasks and without, and count the orders they placed.
 
@@ -114,6 +114,7 @@ const LOSSES: [string, Loss][] = [
   }],
   ['the gateway answers 502', (response) => answerJson(response, '{"message":"Bad gateway"}', 502)],
   ['the gateway answers 504', (response) => answerJson(response, '{"message":"Gateway timeout"}', 504)],
+  ['a 500 says nothing of the order', (response) => answerJson(response, '{"jsonrpc":"2.0","id":null,"error":{}}', 500)],
 ];
 
 const SERVERS: [string, Omit<Shop, 'lose'>][] = [
