@@ -114,7 +114,7 @@ const LOSSES: [string, Loss][] = [
   }],
   ['the gateway answers 502', (response) => answerJson(response, '{"message":"Bad gateway"}', 502)],
   ['the gateway answers 504', (response) => answerJson(response, '{"message":"Gateway timeout"}', 504)],
-  ['a 500 says nothing of the order', (response) => answerJson(response, '{"jsonrpc":"2.0","id":null,"error":{}}', 500)],
+  ['a 500 says nothing', (response) => answerJson(response, '{"jsonrpc":"2.0","id":null,"error":{}}', 500)],
 ];
 
 const SERVERS: [string, Omit<Shop, 'lose'>][] = [
