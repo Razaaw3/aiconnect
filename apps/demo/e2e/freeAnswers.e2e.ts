@@ -79,7 +79,8 @@ test.describe('a visitor signed in to nothing', () => {
 
     const invitation = page.locator('.aic-invite');
     await expect(invitation).toContainText('Keep the conversation going');
-    await expect(invitation.locator('button, a').first()).toHaveText('Continue with TensorPass5 free answers a week');
+    await expect(invitation.locator('button, a').first())
+      .toHaveText('Continue with TensorPassFree answers when available');
     await expect(invitation.getByRole('button', { name: 'Continue with OpenRouter' })).toBeVisible();
     await shot(page, 'invitation');
 
@@ -117,6 +118,25 @@ test.describe('a visitor signed in to nothing', () => {
     await expect(page.locator('.aic-invite')).toContainText('Free answers are paused on this site for today.');
   });
 
+});
+
+test.describe('a visitor whose free answers ended', () => {
+  test.use({ userAgent: CHROME });
+
+  test('a page loaded again after the last free answer shows the conversation, with that answer', async ({
+    page, context,
+  }) => {
+    await playFreeAnswers(context, { left: 3 });
+    await asVisitorBrowser(page);
+    await page.goto(`/?module=inline&siteKey=${SITE_KEY}`);
+    await useTheFreeAnswers(page);
+    await expect(page.locator('.aic-answer').last()).toHaveText('Try Piranesi.');
+    await page.reload();
+    await expect(page.locator('.aic-question')).toContainText(['A calm book', 'Another one', 'And a last one']);
+    await expect(page.locator('.aic-answer')).toHaveCount(3);
+    await expect(page.locator('.aic-invite')).toContainText('Keep the conversation going');
+    await shot(page, 'reloaded');
+  });
 });
 
 test.describe('a visitor whose last free answer still streams', () => {
